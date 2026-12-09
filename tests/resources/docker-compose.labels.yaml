@@ -1,0 +1,21 @@
+services:
+  app:
+    image: alpine:3.20
+    command: sleep infinity
+    volumes:
+      - data:/data
+  worker:
+    image: alpine:3.20
+    labels:
+      - existing=label
+      - ${LABEL_PREFIX}.owner=team
+    networks: [backend]
+networks:
+  backend:
+    labels:
+      existing: label
+  shared:
+    external:
+      name: shared
+volumes:
+  data:

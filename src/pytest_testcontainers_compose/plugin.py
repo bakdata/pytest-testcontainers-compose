@@ -9,6 +9,10 @@ from pytest_testcontainers_compose.utils import (
     DockerComposeBuilder,
     DockerComposeManager,
 )
+from pytest_testcontainers_compose.utils.pytest_testcontainers_compose import (
+    add_reaper_labels,
+    ryuk_enabled,
+)
 
 
 def containers_scope(fixture_name: str, config: Config) -> Any:
@@ -42,6 +46,8 @@ def docker_compose_build(docker_config_builder) -> DockerComposeBuilder:
 def docker_compose_config_file(
     docker_compose_build: DockerComposeBuilder, temp_docker_compose_file_name: Path
 ) -> Generator[Path, None, None]:
+    if ryuk_enabled():
+        add_reaper_labels(docker_compose_build.spec)
     config = docker_compose_build.build_config(exclude_none=True)
     with temp_docker_compose_file_name.open("w") as file:
         file.write(config)
