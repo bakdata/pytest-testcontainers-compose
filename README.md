@@ -86,22 +86,6 @@ test session. Once the test process exits, Ryuk removes them after 10 seconds.
 Set `TESTCONTAINERS_RYUK_DISABLED=true` to turn this off, for example where Ryuk
 cannot mount the Docker socket.
 
-Without the plugin fixtures, label the configuration yourself before starting it:
-
-```python
-from pathlib import Path
-from pytest_testcontainers_compose.utils import (
-    DockerComposeBuilder,
-    DockerComposeManager,
-    REAPER_LABELS,
-)
-
-config = DockerComposeBuilder().from_base("docker-compose.yaml").add_labels(REAPER_LABELS)
-Path("test-docker-compose.yaml").write_text(config.build_config(exclude_none=True))
-with DockerComposeManager(context=".", compose_file_name="test-docker-compose.yaml") as compose:
-    ...
-```
-
 ### Reuse existing infrastructure
 
 ```python

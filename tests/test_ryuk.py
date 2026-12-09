@@ -5,34 +5,43 @@ from pathlib import Path
 
 import pytest
 from pytest_testcontainers_compose.utils import DockerComposeBuilder
+from pytest_testcontainers_compose.utils.pytest_testcontainers_compose import (
+    add_reaper_labels,
+)
 from testcontainers.core.docker_client import DockerClient
+from testcontainers.core.labels import LABEL_SESSION_ID, SESSION_ID
 
 RESOURCES = Path(__file__).parent / "resources"
 
 
-def test_add_labels():
+def test_add_reaper_labels():
     builder = DockerComposeBuilder().from_base(RESOURCES / "docker-compose.labels.yaml")
-    builder.add_labels({"session": "1"})
+    add_reaper_labels(builder.spec)
+    labels = {LABEL_SESSION_ID: SESSION_ID}
     assert builder.spec.model_dump(exclude_none=True) == {
         "services": {
             "app": {
                 "image": "alpine:3.20",
                 "command": "sleep infinity",
-                "labels": {"session": "1"},
+                "labels": labels,
                 "volumes": ["data:/data"],
             },
             "worker": {
                 "image": "alpine:3.20",
-                "labels": {"existing": "label", "session": "1"},
+                "labels": [
+                    "existing=label",
+                    "${LABEL_PREFIX}.owner=team",
+                    f"{LABEL_SESSION_ID}={SESSION_ID}",
+                ],
                 "networks": ["backend"],
             },
         },
         "networks": {
-            "backend": {"labels": {"session": "1"}},
+            "backend": {"labels": {"existing": "label", **labels}},
             "shared": {"external": {"name": "shared"}},
-            "default": {"labels": {"session": "1"}},
+            "default": {"labels": labels},
         },
-        "volumes": {"data": {"labels": {"session": "1"}}},
+        "volumes": {"data": {"labels": labels}},
     }
 
 

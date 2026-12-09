@@ -48,21 +48,43 @@ def ryuk_enabled() -> bool:
     return not testcontainers_config.ryuk_disabled
 
 
+# TODO: delete REAPER_LABELS, _merge_labels and add_reaper_labels once DockerCompose(ryuk=True) from testcontainers-python#1128 is released
 REAPER_LABELS: Final[Mapping[str, str]] = {LABEL_SESSION_ID: SESSION_ID}
 """The labels by which Ryuk removes the resources of this test session."""
 
 
 def _merge_labels(existing: ListOrDict | None, labels: Mapping[str, str]) -> ListOrDict:
-    merged: dict[str, Any] = {}
-    if existing is not None:
-        if isinstance(existing.root, dict):
-            merged.update(existing.root)
-        else:
-            for item in existing.root:
-                key, _, value = item.partition("=")
-                merged[key] = value
-    merged.update(labels)
-    return ListOrDict(merged)
+    if existing is None:
+        return ListOrDict(dict(labels))
+    if isinstance(existing.root, dict):
+        return ListOrDict({**existing.root, **labels})
+    # Compose interpolates list entries but not mapping keys, so keep the list form
+    kept = [item for item in existing.root if item.partition("=")[0] not in labels]
+    return ListOrDict([*kept, *(f"{key}={value}" for key, value in labels.items())])
+
+
+def add_reaper_labels(spec: ComposeSpecification) -> None:
+    """Label all services and the networks and volumes the project creates, including its default network."""
+    for service in (spec.services or {}).values():
+        service.labels = _merge_labels(service.labels, REAPER_LABELS)
+
+    networks = spec.networks or {}
+    networks.setdefault("default", None)
+    for name, network in networks.items():
+        network = network or Network()  # type: ignore[reportCallIssue]
+        if network.external is None:
+            network.labels = _merge_labels(network.labels, REAPER_LABELS)
+        networks[name] = network
+    spec.networks = networks
+
+    volumes = spec.volumes or {}
+    for name, volume in volumes.items():
+        volume = volume or Volume()  # type: ignore[reportCallIssue]
+        if volume.external is None:
+            volume.labels = _merge_labels(volume.labels, REAPER_LABELS)
+        volumes[name] = volume
+    if volumes:
+        spec.volumes = volumes
 
 
 class DockerComposeBuilder:
@@ -119,30 +141,6 @@ class DockerComposeBuilder:
             self.spec.services[service].ports = None
         return self
 
-    def add_labels(self, labels: Mapping[str, str]):
-        """Label all services and the networks and volumes the project creates, including its default network."""
-        for service in (self.spec.services or {}).values():
-            service.labels = _merge_labels(service.labels, labels)
-
-        networks = self.spec.networks or {}
-        networks.setdefault("default", None)
-        for name, network in networks.items():
-            network = network or Network()  # type: ignore[reportCallIssue]
-            if network.external is None:
-                network.labels = _merge_labels(network.labels, labels)
-            networks[name] = network
-        self.spec.networks = networks
-
-        volumes = self.spec.volumes or {}
-        for name, volume in volumes.items():
-            volume = volume or Volume()  # type: ignore[reportCallIssue]
-            if volume.external is None:
-                volume.labels = _merge_labels(volume.labels, labels)
-            volumes[name] = volume
-        if volumes:
-            self.spec.volumes = volumes
-        return self
-
     def _merge_partial_specs(self, partial: ComposeSpecification, strategy: Merger):
         current = self.spec.model_dump(exclude_none=True)
         partial_dump = partial.model_dump(exclude_none=True)
@@ -180,7 +178,7 @@ class DockerComposeManager(DockerCompose):
         return self._docker
 
     def start(self) -> None:
-        # Ryuk removes the resources labeled with REAPER_LABELS once this process exits, even when it is killed
+        # TODO: replace with DockerCompose(ryuk=True) once testcontainers-python#1128 is released
         if ryuk_enabled():
             Reaper.get_instance()
         super().start()
