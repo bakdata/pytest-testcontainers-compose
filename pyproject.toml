@@ -37,13 +37,14 @@ requires = ["uv_build>=0.13.13,<0.14"]
 build-backend = "uv_build"
 
 [tool.ty]
-src = { include = ["src", "tests"] }
+src = { include = ["src", "tests"], exclude = ["src/pytest_testcontainers_compose/models/docker.py"] }
 
 [tool.pytest]
 testpaths = ["tests"]
 addopts = ["--cov=pytest_testcontainers_compose", "--cov-report=term-missing"]
 
 [tool.ruff]
+extend-exclude = ["src/pytest_testcontainers_compose/models/docker.py"]
 output-format = "grouped"
 show-fixes = true
 
