@@ -164,7 +164,7 @@ class DockerComposeManager(DockerCompose):
         self,
         service_name: str | None = None,
         port: int | None = None,
-    ) -> tuple[str | None, str | None]:
+    ) -> tuple[str | None, int | None]:
         port_service = self.get_service_port(service_name, port)
         host_service = self.get_service_host(service_name, port)
         return host_service, port_service
