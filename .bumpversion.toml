@@ -15,6 +15,10 @@ serialize = [
   "{major}.{minor}.{patch}",
 ]
 
+pre_commit_hooks = [
+  "uv lock --no-refresh --upgrade-package=pytest-testcontainers-compose",
+]
+
 [tool.bumpversion.parts.release]
 optional_value = "release"
 values = [
