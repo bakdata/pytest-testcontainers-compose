@@ -2,6 +2,25 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.2.0](https://github.com/bakdata/pytest-testcontainers-compose/tree/0.2.0) - 2026-12-09
+### What's changed
+
+* chore(dev): manage uv and Python with mise by @disrupted in [#4](https://github.com/bakdata/pytest-testcontainers-compose/pull/4)
+
+* build: require testcontainers 4.15, which detects the Docker context by @disrupted in [#5](https://github.com/bakdata/pytest-testcontainers-compose/pull/5)
+
+* feat: remove the stacks of killed test runs with Ryuk by @disrupted in [#3](https://github.com/bakdata/pytest-testcontainers-compose/pull/3)
+
+* chore: switch to ty and hk and update CI by @disrupted in [#8](https://github.com/bakdata/pytest-testcontainers-compose/pull/8)
+
+* chore: add MIT license file by @disrupted in [#7](https://github.com/bakdata/pytest-testcontainers-compose/pull/7)
+
+
+### New Contributors
+* @disrupted made their first contribution in [#7](https://github.com/bakdata/pytest-testcontainers-compose/pull/7)
+
+**Full Changelog**: https://github.com/bakdata/pytest-testcontainers-compose/compare/0.1.1...0.2.0
+
 ## [0.1.1](https://github.com/bakdata/pytest-testcontainers-compose/tree/0.1.1) - 2026-02-11
 ### What's changed
 
