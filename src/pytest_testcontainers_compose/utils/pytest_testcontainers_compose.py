@@ -3,9 +3,10 @@ import random
 import string
 import time
 import timeit
+from collections.abc import Mapping
 from functools import cached_property
 from pathlib import Path
-from typing import Any
+from typing import Any, Final
 
 import yaml
 from deepmerge import Merger, always_merger
@@ -47,12 +48,11 @@ def ryuk_enabled() -> bool:
     return not testcontainers_config.ryuk_disabled
 
 
-def reaper_labels() -> dict[str, str]:
-    """The labels by which Ryuk removes the resources of this test session."""
-    return {LABEL_SESSION_ID: SESSION_ID}
+REAPER_LABELS: Final[Mapping[str, str]] = {LABEL_SESSION_ID: SESSION_ID}
+"""The labels by which Ryuk removes the resources of this test session."""
 
 
-def _merge_labels(existing: ListOrDict | None, labels: dict[str, str]) -> ListOrDict:
+def _merge_labels(existing: ListOrDict | None, labels: Mapping[str, str]) -> ListOrDict:
     merged: dict[str, Any] = {}
     if existing is not None:
         if isinstance(existing.root, dict):
@@ -119,7 +119,7 @@ class DockerComposeBuilder:
             self.spec.services[service].ports = None
         return self
 
-    def add_labels(self, labels: dict[str, str]):
+    def add_labels(self, labels: Mapping[str, str]):
         """Label all services and the networks and volumes the project creates, including its default network."""
         for service in (self.spec.services or {}).values():
             service.labels = _merge_labels(service.labels, labels)
@@ -180,7 +180,7 @@ class DockerComposeManager(DockerCompose):
         return self._docker
 
     def start(self) -> None:
-        # Ryuk removes the resources labeled with reaper_labels() once this process exits, even when it is killed
+        # Ryuk removes the resources labeled with REAPER_LABELS once this process exits, even when it is killed
         if ryuk_enabled():
             Reaper.get_instance()
         super().start()

@@ -80,11 +80,11 @@ from pathlib import Path
 from pytest_testcontainers_compose.utils import (
     DockerComposeBuilder,
     DockerComposeManager,
-    reaper_labels,
+    REAPER_LABELS,
 )
 
 directory = Path(sys.argv[1])
-config = DockerComposeBuilder().from_base(directory / "base.yaml").add_labels(reaper_labels())
+config = DockerComposeBuilder().from_base(directory / "base.yaml").add_labels(REAPER_LABELS)
 (directory / "compose.yaml").write_text(config.build_config(exclude_none=True))
 compose = DockerComposeManager(context=directory, compose_file_name="compose.yaml")
 compose.start()

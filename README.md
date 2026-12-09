@@ -93,10 +93,10 @@ from pathlib import Path
 from pytest_testcontainers_compose.utils import (
     DockerComposeBuilder,
     DockerComposeManager,
-    reaper_labels,
+    REAPER_LABELS,
 )
 
-config = DockerComposeBuilder().from_base("docker-compose.yaml").add_labels(reaper_labels())
+config = DockerComposeBuilder().from_base("docker-compose.yaml").add_labels(REAPER_LABELS)
 Path("test-docker-compose.yaml").write_text(config.build_config(exclude_none=True))
 with DockerComposeManager(context=".", compose_file_name="test-docker-compose.yaml") as compose:
     ...

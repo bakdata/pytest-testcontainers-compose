@@ -1,13 +1,13 @@
 from pytest_testcontainers_compose.utils.pytest_testcontainers_compose import (
+    REAPER_LABELS,
     DockerComposeBuilder,
     DockerComposeManager,
-    reaper_labels,
     ryuk_enabled,
 )
 
 __all__ = [
     "DockerComposeBuilder",
     "DockerComposeManager",
-    "reaper_labels",
+    "REAPER_LABELS",
     "ryuk_enabled",
 ]

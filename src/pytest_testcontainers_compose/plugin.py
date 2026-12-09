@@ -6,9 +6,9 @@ import pytest
 from _pytest.config import Config
 
 from pytest_testcontainers_compose.utils import (
+    REAPER_LABELS,
     DockerComposeBuilder,
     DockerComposeManager,
-    reaper_labels,
     ryuk_enabled,
 )
 
@@ -45,7 +45,7 @@ def docker_compose_config_file(
     docker_compose_build: DockerComposeBuilder, temp_docker_compose_file_name: Path
 ) -> Generator[Path, None, None]:
     if ryuk_enabled():
-        docker_compose_build.add_labels(reaper_labels())
+        docker_compose_build.add_labels(REAPER_LABELS)
     config = docker_compose_build.build_config(exclude_none=True)
     with temp_docker_compose_file_name.open("w") as file:
         file.write(config)
