@@ -21,7 +21,11 @@ builds and manages a Docker Compose stack as part of the test execution.
   Resolves service hostnames and ports correctly across different environments,
   including local development, CI, and Docker-in-Docker setups.
 
-## Instalation
+- **Cleanup of Killed Test Runs**
+  Removes the containers, networks and volumes of the stack with Ryuk, even when
+  the test process is killed before its teardown runs.
+
+## Installation
 
 ```sh
 pip install pytest-testcontainers-compose
@@ -70,6 +74,33 @@ def postgres_host_port(docker_compose: DockerComposeManager) -> tuple[str, int]:
 ```
 
 ## Advanced Usage
+
+### Cleanup with Ryuk
+
+The `docker_compose` fixture stops the stack in its teardown. A test process that is
+killed, for example by a timeout or with `SIGKILL`, never reaches the teardown.
+Therefore the plugin starts testcontainers' [Ryuk](https://github.com/testcontainers/moby-ryuk)
+and labels all services, networks and volumes of the generated compose file with the
+test session. Once the test process exits, Ryuk removes them after 10 seconds.
+
+Set `TESTCONTAINERS_RYUK_DISABLED=true` to turn this off, for example where Ryuk
+cannot mount the Docker socket.
+
+Without the plugin fixtures, label the configuration yourself before starting it:
+
+```python
+from pathlib import Path
+from pytest_testcontainers_compose.utils import (
+    DockerComposeBuilder,
+    DockerComposeManager,
+    reaper_labels,
+)
+
+config = DockerComposeBuilder().from_base("docker-compose.yaml").add_labels(reaper_labels())
+Path("test-docker-compose.yaml").write_text(config.build_config(exclude_none=True))
+with DockerComposeManager(context=".", compose_file_name="test-docker-compose.yaml") as compose:
+    ...
+```
 
 ### Reuse existing infrastructure
 

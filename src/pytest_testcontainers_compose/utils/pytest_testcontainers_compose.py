@@ -11,16 +11,21 @@ import yaml
 from deepmerge import Merger, always_merger
 from pydantic import BaseModel, TypeAdapter, constr
 from testcontainers.compose import DockerCompose
+from testcontainers.core.config import testcontainers_config
+from testcontainers.core.container import Reaper
 from testcontainers.core.docker_client import DockerClient
+from testcontainers.core.labels import LABEL_SESSION_ID, SESSION_ID
 from testcontainers.core.utils import inside_container
 
 from pytest_testcontainers_compose.models.docker import (
     ComposeSpecification,
     ListOfStrings,
+    ListOrDict,
     Network,
     Networks,
     Ports,
     Service,
+    Volume,
 )
 
 
@@ -36,6 +41,28 @@ def to_yaml_str(model_instance: BaseModel, **kwargs: Any) -> str:
 def load_docker_file(file_path: pathlib.Path) -> ComposeSpecification:
     with file_path.open() as file:
         return parse_yaml_raw_as(ComposeSpecification, file.read())
+
+
+def ryuk_enabled() -> bool:
+    return not testcontainers_config.ryuk_disabled
+
+
+def reaper_labels() -> dict[str, str]:
+    """The labels by which Ryuk removes the resources of this test session."""
+    return {LABEL_SESSION_ID: SESSION_ID}
+
+
+def _merge_labels(existing: ListOrDict | None, labels: dict[str, str]) -> ListOrDict:
+    merged: dict[str, Any] = {}
+    if existing is not None:
+        if isinstance(existing.root, dict):
+            merged.update(existing.root)
+        else:
+            for item in existing.root:
+                key, _, value = item.partition("=")
+                merged[key] = value
+    merged.update(labels)
+    return ListOrDict(merged)
 
 
 class DockerComposeBuilder:
@@ -92,6 +119,30 @@ class DockerComposeBuilder:
             self.spec.services[service].ports = None
         return self
 
+    def add_labels(self, labels: dict[str, str]):
+        """Label all services and the networks and volumes the project creates, including its default network."""
+        for service in (self.spec.services or {}).values():
+            service.labels = _merge_labels(service.labels, labels)
+
+        networks = self.spec.networks or {}
+        networks.setdefault("default", None)
+        for name, network in networks.items():
+            network = network or Network()  # type: ignore[reportCallIssue]
+            if network.external is None:
+                network.labels = _merge_labels(network.labels, labels)
+            networks[name] = network
+        self.spec.networks = networks
+
+        volumes = self.spec.volumes or {}
+        for name, volume in volumes.items():
+            volume = volume or Volume()  # type: ignore[reportCallIssue]
+            if volume.external is None:
+                volume.labels = _merge_labels(volume.labels, labels)
+            volumes[name] = volume
+        if volumes:
+            self.spec.volumes = volumes
+        return self
+
     def _merge_partial_specs(self, partial: ComposeSpecification, strategy: Merger):
         current = self.spec.model_dump(exclude_none=True)
         partial_dump = partial.model_dump(exclude_none=True)
@@ -127,6 +178,12 @@ class DockerComposeManager(DockerCompose):
 
     def _get_docker_client(self):
         return self._docker
+
+    def start(self) -> None:
+        # Ryuk removes the resources labeled with reaper_labels() once this process exits, even when it is killed
+        if ryuk_enabled():
+            Reaper.get_instance()
+        super().start()
 
     def wait_until_responsive(
         self,
