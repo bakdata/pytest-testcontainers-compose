@@ -6,11 +6,11 @@ import timeit
 from collections.abc import Mapping
 from functools import cached_property
 from pathlib import Path
-from typing import Any, Final
+from typing import Annotated, Any, Final, Self
 
 import yaml
 from deepmerge import Merger, always_merger
-from pydantic import BaseModel, TypeAdapter, constr
+from pydantic import BaseModel, StringConstraints, TypeAdapter
 from testcontainers.compose import DockerCompose
 from testcontainers.core.config import testcontainers_config
 from testcontainers.core.container import Reaper
@@ -71,7 +71,7 @@ def add_reaper_labels(spec: ComposeSpecification) -> None:
     networks = spec.networks or {}
     networks.setdefault("default", None)
     for name, network in networks.items():
-        network = network or Network()  # type: ignore[reportCallIssue]
+        network = network or Network()
         if network.external is None:
             network.labels = _merge_labels(network.labels, REAPER_LABELS)
         networks[name] = network
@@ -79,7 +79,7 @@ def add_reaper_labels(spec: ComposeSpecification) -> None:
 
     volumes = spec.volumes or {}
     for name, volume in volumes.items():
-        volume = volume or Volume()  # type: ignore[reportCallIssue]
+        volume = volume or Volume()
         if volume.external is None:
             volume.labels = _merge_labels(volume.labels, REAPER_LABELS)
         volumes[name] = volume
@@ -88,20 +88,14 @@ def add_reaper_labels(spec: ComposeSpecification) -> None:
 
 
 class DockerComposeBuilder:
-    def __init__(self):
-        self.spec = ComposeSpecification()  # type: ignore[reportCallIssue]
+    def __init__(self) -> None:
+        self.spec = ComposeSpecification()
 
-    def from_base(self, file: str | Path):
-        if isinstance(file, str):
-            self.spec = load_docker_file(Path(file))
-        elif isinstance(file, Path):
-            self.spec = load_docker_file(file)
-        else:
-            raise ValueError("file must be a string or Path")
-
+    def from_base(self, file: str | Path) -> Self:
+        self.spec = load_docker_file(Path(file))
         return self
 
-    def set_networks(self, network_name: str, network: Network):
+    def set_networks(self, network_name: str, network: Network) -> Self:
         if self.spec.networks is None:
             self.spec.networks = {}
         self.spec.networks[network_name] = network
@@ -111,57 +105,62 @@ class DockerComposeBuilder:
         self,
         service: str,
         networks: ListOfStrings
-        | dict[constr(pattern="^[a-zA-Z0-9._-]+$"), Networks | None]  # type: ignore[reportInvalidTypeForm]
+        | dict[
+            Annotated[str, StringConstraints(pattern="^[a-zA-Z0-9._-]+$")],
+            Networks | None,
+        ]
         | None,
-    ):
+    ) -> Self:
         if self.spec.services is None:
             self.spec.services = {}
         self.spec.services[service].networks = networks
         return self
 
-    def set_ports(self, service: str, ports: list[float | str | Ports]):
+    def set_ports(self, service: str, ports: list[float | str | Ports]) -> Self:
         if self.spec.services is None:
             self.spec.services = {}
         self.spec.services[service].ports = ports
         return self
 
-    def add_service(self, name: str, service: Service):
+    def add_service(self, name: str, service: Service) -> Self:
         if self.spec.services is None:
             self.spec.services = {}
         self.spec.services[name] = service
         return self
 
-    def remove_service(self, name: str):
+    def remove_service(self, name: str) -> Self:
         if self.spec.services is not None:
             self.spec.services.pop(name)
         return self
 
-    def remove_ports(self, service: str):
+    def remove_ports(self, service: str) -> Self:
         if self.spec.services is not None:
             self.spec.services[service].ports = None
         return self
 
-    def _merge_partial_specs(self, partial: ComposeSpecification, strategy: Merger):
+    def _merge_partial_specs(
+        self, partial: ComposeSpecification, strategy: Merger
+    ) -> Self:
         current = self.spec.model_dump(exclude_none=True)
         partial_dump = partial.model_dump(exclude_none=True)
         merged = strategy.merge(current, partial_dump)
-        self.spec = ComposeSpecification.parse_obj(merged)
+        self.spec = ComposeSpecification.model_validate(merged)
         return self
 
     def merge_partial_with_strategy(
         self, partial: ComposeSpecification, strategy: Merger
-    ):
+    ) -> Self:
         return self._merge_partial_specs(partial, strategy)
 
-    def merge_partial(self, partial: ComposeSpecification):
+    def merge_partial(self, partial: ComposeSpecification) -> Self:
         return self._merge_partial_specs(partial, always_merger)
 
-    def build_config(self, **kwargs):
+    def build_config(self, **kwargs: Any) -> str:
         return to_yaml_str(self.spec, **kwargs)
 
 
 class DockerComposeManager(DockerCompose):
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         super().__post_init__()
         self._docker = DockerClient()
 
@@ -174,7 +173,7 @@ class DockerComposeManager(DockerCompose):
         command += ["-p", prefix]
         return command
 
-    def _get_docker_client(self):
+    def _get_docker_client(self) -> DockerClient:
         return self._docker
 
     def start(self) -> None:
@@ -191,7 +190,6 @@ class DockerComposeManager(DockerCompose):
         clock: Any = timeit.default_timer,
     ) -> None:
         """Wait until a service is responsive."""
-
         ref = clock()
         now = ref
         while (now - ref) < timeout:
@@ -200,17 +198,19 @@ class DockerComposeManager(DockerCompose):
             time.sleep(pause)
             now = clock()
 
-        raise Exception("Timeout reached while waiting on service!")
+        msg = "Timeout reached while waiting on service!"
+        raise TimeoutError(msg)
 
     def get_service_host(
         self,
         service_name: str | None = None,
         port: int | None = None,
-    ):
+    ) -> str | None:
         container = self.get_container(service_name)
         if inside_container() and Path("/run/docker.sock").exists():
             if container.ID is None:
-                raise ValueError("Container ID is not available")
+                msg = "Container ID is not available"
+                raise ValueError(msg)
             return self._get_docker_client().gateway_ip(container.ID)
 
         return super().get_service_host(service_name, port)

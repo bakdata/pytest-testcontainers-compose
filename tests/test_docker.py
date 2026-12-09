@@ -4,11 +4,11 @@ from pytest_testcontainers_compose.utils import (
 )
 
 
-def test_simple_docker_file():
+def test_simple_docker_file() -> None:
     docker = DockerComposeBuilder()
     partial = ComposeSpecification(
         services={"test-service": Service(image="python:3.10")}
-    )  # type: ignore[reportCallIssue]
+    )
     config = (
         docker.merge_partial(partial)
         .set_ports("test-service", ["8080:8080", "8081:8081"])
@@ -26,7 +26,7 @@ def test_simple_docker_file():
     )
 
 
-def test_from_base_docker_file():
+def test_from_base_docker_file() -> None:
     docker = DockerComposeBuilder().from_base(
         "tests/resources/docker-compose.base.yaml"
     )
@@ -54,13 +54,13 @@ def test_from_base_docker_file():
     )
 
 
-def test_merge_base_docker_file_with_partial_merge_strategy():
+def test_merge_base_docker_file_with_partial_merge_strategy() -> None:
     docker = DockerComposeBuilder().from_base(
         "tests/resources/docker-compose.base.yaml"
     )
     partial = ComposeSpecification(
         services={"test-service": Service(image="python:3.10")}
-    )  # type: ignore[reportCallIssue]
+    )
     build_config = docker.merge_partial(partial).build_config(exclude_none=True)
     assert (
         build_config

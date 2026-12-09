@@ -38,30 +38,35 @@ from pathlib import Path
 import pytest
 from pytest_testcontainers_compose.utils import (
     DockerComposeBuilder,
-    DockerComposeManager
+    DockerComposeManager,
 )
 
 # Enable the plugin
 pytest_plugins = ("pytest_testcontainers_compose.plugin",)
+
 
 # Provide base compose file and a temp output file
 @pytest.fixture(scope="session")
 def docker_compose_base_config() -> Path:
     return Path("../docker-compose.yaml")
 
+
 @pytest.fixture(scope="session")
 def temp_docker_compose_file_name() -> Path:
     return Path("../test-docker-compose-file.yaml")
 
+
 # Adjust compose configuration for tests
 @pytest.fixture(scope="session")
-def docker_compose_build(docker_config_builder: DockerComposeBuilder) -> DockerComposeBuilder:
-    return(
-        docker_config_builder
-        .remove_service("api")
+def docker_compose_build(
+    docker_config_builder: DockerComposeBuilder,
+) -> DockerComposeBuilder:
+    return (
+        docker_config_builder.remove_service("api")
         .remove_service("web")
         .set_ports("postgres", ["5432"])
     )
+
 
 # Consume docker_compose and resolve host/port
 @pytest.fixture(scope="session")
@@ -70,7 +75,6 @@ def postgres_host_port(docker_compose: DockerComposeManager) -> tuple[str, int]:
     assert host
     assert port
     return host, int(port)
-
 ```
 
 ## Advanced Usage
@@ -101,7 +105,6 @@ else:
     pytest_plugins = ("pytest_testcontainers_compose.plugin",)
     # Docker Compose–based fixtures
     ...
-
 ```
 
 ### Build a minimal test compose
@@ -115,17 +118,18 @@ from pathlib import Path
 import pytest
 from pytest_testcontainers_compose.utils import DockerComposeBuilder
 
+
 @pytest.fixture(scope="session")
 def docker_compose_base_config() -> Path:
     return Path("../docker-compose.yaml")
+
 
 @pytest.fixture(scope="session")
 def docker_compose_build(
     docker_config_builder: DockerComposeBuilder,
 ) -> DockerComposeBuilder:
     return (
-        docker_config_builder
-        .remove_service("api")
+        docker_config_builder.remove_service("api")
         .remove_service("web")
         .remove_service("oauth2-proxy")
         .remove_service("mssql")
@@ -133,7 +137,6 @@ def docker_compose_build(
         .set_ports("keycloak", ["8180"])
         .set_ports("minio", ["9000", "9001"])
     )
-
 ```
 
 ### Service fixtures with readiness checks
@@ -147,14 +150,13 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session
 from pytest_testcontainers_compose.utils import DockerComposeManager
 
+
 @pytest.fixture(scope="session")
 def postgres(docker_compose: DockerComposeManager):
     host, port = docker_compose.get_service_host_and_port("postgres", 5432)
     assert host and port
 
-    engine = create_engine(
-        f"postgresql+psycopg://postgres:postgres@{host}:{port}/app"
-    )
+    engine = create_engine(f"postgresql+psycopg://postgres:postgres@{host}:{port}/app")
 
     def is_responsive() -> bool:
         try:
@@ -183,6 +185,7 @@ import pytest
 from s3_utils.client import S3Client
 from s3_utils.model import S3Settings
 
+
 @pytest.fixture(scope="session")
 def s3_client(minio: str) -> S3Client:
     return S3Client(
@@ -193,7 +196,6 @@ def s3_client(minio: str) -> S3Client:
             verify=False,
         )
     )
-
 ```
 
 ### Database isolation per test
@@ -206,9 +208,11 @@ import pytest
 from sqlalchemy import Connection, Engine
 from sqlalchemy.orm import Session
 
+
 @pytest.fixture()
 def db_connection(postgres: Engine) -> Connection:
     return postgres.connect()
+
 
 @pytest.fixture()
 def db(db_connection: Connection) -> Session:
@@ -217,7 +221,6 @@ def db(db_connection: Connection) -> Session:
         yield Session(bind=db_connection)
     finally:
         transaction.rollback()
-
 ```
 
 ## Contributing
