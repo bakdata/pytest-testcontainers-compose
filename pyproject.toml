@@ -125,7 +125,6 @@ select = [
   "INP", # flake8-no-pep420
   "RUF", # Ruff-specific rules
   "YTT", # flake8-2020
-  "ASYNC", # flake8-async
   "BLE", # flake8-blind-except
   "COM", # flake8-commas
   "C4", # flake8-comprehensions
@@ -134,7 +133,6 @@ select = [
   "FA", # flake8-future-annotations
   "ISC", # flake8-implicit-str-concat
   "ICN", # flake8-import-conventions
-  "INP", # flake8-no-pep420
   "PIE", # flake8-pie
   "Q", # flake8-quotes
   "RSE", # flake8-raise
