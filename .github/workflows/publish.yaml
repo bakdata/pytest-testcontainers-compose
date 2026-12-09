@@ -17,7 +17,7 @@ jobs:
         uses: astral-sh/setup-uv@v5
         with:
           python-version: "3.12"
-          version: "0.9.26"
+          version-file: .tool-versions
 
       - name: Build
         run: uv build

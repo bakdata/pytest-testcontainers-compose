@@ -20,7 +20,7 @@ jobs:
     with:
       release-type: ${{inputs.release-type}}
       python-version: "3.12"
-      uv-version: "0.9.26"
+      uv-version: "0.13.13"
       changelog: true
       changelog-file: "./changelog.md"
     secrets:

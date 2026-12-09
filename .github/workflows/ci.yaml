@@ -7,9 +7,6 @@ on:
   pull_request:
     branches: [main]
 
-env:
-  UV_VERSION: "0.9.26"
-
 jobs:
   lint:
     name: Lint
@@ -28,7 +25,7 @@ jobs:
         uses: astral-sh/setup-uv@v5
         with:
           python-version: ${{ matrix.python-version }}
-          version: ${{ env.UV_VERSION }}
+          version-file: .tool-versions
 
       - name: Check uv.lock
         run: uv lock --check
@@ -69,7 +66,7 @@ jobs:
         uses: astral-sh/setup-uv@v5
         with:
           python-version: ${{ matrix.python-version }}
-          version: ${{ env.UV_VERSION }}
+          version-file: .tool-versions
 
       - name: Formatting (ruff)
         run: uv run --frozen ruff format --check
@@ -89,7 +86,7 @@ jobs:
         uses: astral-sh/setup-uv@v5
         with:
           python-version: ${{ matrix.python-version }}
-          version: ${{ env.UV_VERSION }}
+          version-file: .tool-versions
 
       - name: Sync (locked)
         run: uv sync --locked
