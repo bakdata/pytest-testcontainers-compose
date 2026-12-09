@@ -5,9 +5,9 @@
 from __future__ import annotations
 
 from enum import Enum
-from typing import Any
+from typing import Annotated, Any
 
-from pydantic import BaseModel, ConfigDict, Field, RootModel, conint, constr
+from pydantic import BaseModel, ConfigDict, Field, RootModel, StringConstraints
 
 
 class Cgroup(Enum):
@@ -52,7 +52,10 @@ class Logging(BaseModel):
         extra="forbid",
     )
     driver: str | None = None
-    options: dict[constr(pattern="^.+$"), str | float | None] | None = None  # type: ignore[reportInvalidTypeForm]
+    options: (
+        dict[Annotated[str, StringConstraints(pattern="^.+$")], str | float | None]
+        | None
+    ) = None
 
 
 class Ports(BaseModel):
@@ -102,7 +105,7 @@ class Tmpfs(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
-    size: conint(ge=0) | str | None = None  # type: ignore[reportInvalidTypeForm]
+    size: Annotated[int, Field(ge=0)] | str | None = None
     mode: float | str | None = None
 
 
@@ -240,7 +243,9 @@ class ConfigItem(BaseModel):
     subnet: str | None = None
     ip_range: str | None = None
     gateway: str | None = None
-    aux_addresses: dict[constr(pattern="^.+$"), str] | None = None  # type: ignore[reportInvalidTypeForm]
+    aux_addresses: (
+        dict[Annotated[str, StringConstraints(pattern="^.+$")], str] | None
+    ) = None
 
 
 class Ipam(BaseModel):
@@ -249,7 +254,7 @@ class Ipam(BaseModel):
     )
     driver: str | None = None
     config: list[ConfigItem] | None = None
-    options: dict[constr(pattern="^.+$"), str] | None = None  # type: ignore[reportInvalidTypeForm]
+    options: dict[Annotated[str, StringConstraints(pattern="^.+$")], str] | None = None
 
 
 class External(BaseModel):
@@ -284,9 +289,17 @@ class ListOfStrings(RootModel[list[str]]):
 
 
 class ListOrDict(
-    RootModel[dict[constr(pattern=r".+"), str | float | bool | None] | list[str]]
+    RootModel[
+        dict[
+            Annotated[str, StringConstraints(pattern=r".+")], str | float | bool | None
+        ]
+        | list[str]
+    ]
 ):
-    root: dict[constr(pattern=".+"), str | float | bool | None] | list[str]  # type: ignore[reportInvalidTypeForm]
+    root: (
+        dict[Annotated[str, StringConstraints(pattern=".+")], str | float | bool | None]
+        | list[str]
+    )
 
 
 class BlkioLimit(BaseModel):
@@ -328,8 +341,16 @@ class Ulimits1(BaseModel):
     soft: int | str
 
 
-class Ulimits(RootModel[dict[constr(pattern=r"^[a-z]+$"), int | str | Ulimits1]]):
-    root: dict[constr(pattern=r"^[a-z]+$"), int | str | Ulimits1]  # type: ignore[reportInvalidTypeForm]
+class Ulimits(
+    RootModel[
+        dict[
+            Annotated[str, StringConstraints(pattern=r"^[a-z]+$")], int | str | Ulimits1
+        ]
+    ]
+):
+    root: dict[
+        Annotated[str, StringConstraints(pattern=r"^[a-z]+$")], int | str | Ulimits1
+    ]
 
 
 class Constraints(RootModel[Any]):
@@ -385,7 +406,9 @@ class Networks(BaseModel):
     ipv6_address: str | None = None
     link_local_ips: ListOfStrings | None = None
     mac_address: str | None = None
-    driver_opts: dict[constr(pattern="^.+$"), str | float] | None = None  # type: ignore[reportInvalidTypeForm]
+    driver_opts: (
+        dict[Annotated[str, StringConstraints(pattern="^.+$")], str | float] | None
+    ) = None
     priority: float | None = None
 
 
@@ -410,7 +433,9 @@ class Network(BaseModel):
     )
     name: str | None = None
     driver: str | None = None
-    driver_opts: dict[constr(pattern="^.+$"), str | float] | None = None  # type: ignore[reportInvalidTypeForm]
+    driver_opts: (
+        dict[Annotated[str, StringConstraints(pattern="^.+$")], str | float] | None
+    ) = None
     ipam: Ipam | None = None
     external: External | None = None
     internal: bool | str | None = None
@@ -425,7 +450,9 @@ class Volume(BaseModel):
     )
     name: str | None = None
     driver: str | None = None
-    driver_opts: dict[constr(pattern="^.+$"), str | float] | None = None  # type: ignore[reportInvalidTypeForm]
+    driver_opts: (
+        dict[Annotated[str, StringConstraints(pattern="^.+$")], str | float] | None
+    ) = None
     external: External | None = None
     labels: ListOrDict | None = None
 
@@ -440,7 +467,9 @@ class Secret(BaseModel):
     external: External2 | None = None
     labels: ListOrDict | None = None
     driver: str | None = None
-    driver_opts: dict[constr(pattern="^.+$"), str | float] | None = None  # type: ignore[reportInvalidTypeForm]
+    driver_opts: (
+        dict[Annotated[str, StringConstraints(pattern="^.+$")], str | float] | None
+    ) = None
     template_driver: str | None = None
 
 
@@ -524,8 +553,8 @@ class Service(BaseModel):
     command: Command | None = None
     configs: ServiceConfigOrSecret | None = None
     container_name: str | None = None
-    cpu_count: str | conint(ge=0) | None = None  # type: ignore[reportInvalidTypeForm]
-    cpu_percent: str | conint(ge=0, le=100) | None = None  # type: ignore[reportInvalidTypeForm]
+    cpu_count: str | Annotated[int, Field(ge=0)] | None = None
+    cpu_percent: str | Annotated[int, Field(ge=0, le=100)] | None = None
     cpu_shares: float | str | None = None
     cpu_quota: float | str | None = None
     cpu_period: float | str | None = None
@@ -535,7 +564,11 @@ class Service(BaseModel):
     cpuset: str | None = None
     credential_spec: CredentialSpec | None = None
     depends_on: (
-        ListOfStrings | dict[constr(pattern="^[a-zA-Z0-9._-]+$"), DependsOn] | None  # type: ignore[reportInvalidTypeForm]
+        ListOfStrings
+        | dict[
+            Annotated[str, StringConstraints(pattern="^[a-zA-Z0-9._-]+$")], DependsOn
+        ]
+        | None
     ) = None
     device_cgroup_rules: ListOfStrings | None = None
     devices: list[str] | None = None
@@ -568,11 +601,14 @@ class Service(BaseModel):
     network_mode: str | None = None
     networks: (
         ListOfStrings
-        | dict[constr(pattern="^[a-zA-Z0-9._-]+$"), Networks | None]  # type: ignore[reportInvalidTypeForm]
+        | dict[
+            Annotated[str, StringConstraints(pattern="^[a-zA-Z0-9._-]+$")],
+            Networks | None,
+        ]
         | None
     ) = None
     oom_kill_disable: bool | str | None = None
-    oom_score_adj: str | conint(ge=-1000, le=1000) | None = None  # type: ignore[reportInvalidTypeForm]
+    oom_score_adj: str | Annotated[int, Field(ge=-1000, le=1000)] | None = None
     pid: str | None = None
     pids_limit: float | str | None = None
     platform: str | None = None
@@ -617,8 +653,29 @@ class ComposeSpecification(BaseModel):
     include: list[Include] | None = Field(
         None, description="compose sub-projects to be included."
     )
-    services: dict[constr(pattern="^[a-zA-Z0-9._-]+$"), Service] | None = None  # type: ignore[reportInvalidTypeForm]
-    networks: dict[constr(pattern="^[a-zA-Z0-9._-]+$"), Network | None] | None = None  # type: ignore[reportInvalidTypeForm]
-    volumes: dict[constr(pattern="^[a-zA-Z0-9._-]+$"), Volume | None] | None = None  # type: ignore[reportInvalidTypeForm]
-    secrets: dict[constr(pattern="^[a-zA-Z0-9._-]+$"), Secret] | None = None  # type: ignore[reportInvalidTypeForm]
-    configs: dict[constr(pattern="^[a-zA-Z0-9._-]+$"), Config] | None = None  # type: ignore[reportInvalidTypeForm]
+    services: (
+        dict[Annotated[str, StringConstraints(pattern="^[a-zA-Z0-9._-]+$")], Service]
+        | None
+    ) = None
+    networks: (
+        dict[
+            Annotated[str, StringConstraints(pattern="^[a-zA-Z0-9._-]+$")],
+            Network | None,
+        ]
+        | None
+    ) = None
+    volumes: (
+        dict[
+            Annotated[str, StringConstraints(pattern="^[a-zA-Z0-9._-]+$")],
+            Volume | None,
+        ]
+        | None
+    ) = None
+    secrets: (
+        dict[Annotated[str, StringConstraints(pattern="^[a-zA-Z0-9._-]+$")], Secret]
+        | None
+    ) = None
+    configs: (
+        dict[Annotated[str, StringConstraints(pattern="^[a-zA-Z0-9._-]+$")], Config]
+        | None
+    ) = None
