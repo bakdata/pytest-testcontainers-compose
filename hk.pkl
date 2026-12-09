@@ -17,6 +17,11 @@ local linters = new Mapping<String, Step> {
   ["dprint"] = (Builtins.dprint) {
     glob = List("*.json", "*.jsonc", "*.yaml", "*.yml", "*.md", "*.toml")
   }
+  ["models"] {
+    glob = List("schema/compose-spec.json", "src/pytest_testcontainers_compose/models/docker.py", "pyproject.toml")
+    check = "tmp=$(mktemp) && uv run --frozen datamodel-codegen --output \"$tmp\" && diff -u src/pytest_testcontainers_compose/models/docker.py \"$tmp\""
+    fix = "uv run --frozen datamodel-codegen"
+  }
   ["jactionlint"] {
     glob = List(".github/**")
     check = "jactionlint --pyflakes="

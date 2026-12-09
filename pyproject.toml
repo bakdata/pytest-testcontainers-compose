@@ -25,6 +25,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+  "datamodel-code-generator>=0.110.0",
   "pytest>=9.0.0",
   "pytest-cov>=7.0.0",
   "pytest-rerunfailures>=16.7",
@@ -37,7 +38,17 @@ requires = ["uv_build>=0.13.13,<0.14"]
 build-backend = "uv_build"
 
 [tool.ty]
-src = { include = ["src", "tests"], exclude = ["src/pytest_testcontainers_compose/models/docker.py"] }
+src = { include = ["src", "tests"] }
+
+[tool.datamodel-codegen]
+input = "schema/compose-spec.json"
+input-file-type = "jsonschema"
+output = "src/pytest_testcontainers_compose/models/docker.py"
+output-model-type = "pydantic_v2.BaseModel"
+target-python-version = "3.12"
+use-annotated = true
+disable-timestamp = true
+formatters = ["ruff-format"]
 
 [tool.pytest]
 testpaths = ["tests"]
