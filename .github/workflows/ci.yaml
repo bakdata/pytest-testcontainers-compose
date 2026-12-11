@@ -22,47 +22,20 @@ jobs:
         uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           version-file: .tool-versions
-          python-version: "3.15"
 
-      - name: Check uv.lock
-        run: uv lock --check
-
-      - name: Lint (ruff)
-        run: uv run --frozen ruff check . --config pyproject.toml --no-fix --output-format=github
-
-      - name: Typing (ty)
-        run: uv run --frozen ty check --output-format=github
-
-      - name: Install hk
+      - name: Install tools
         uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
         env:
           MISE_NO_HOOKS: "1"
         with:
           version: ${{ vars.MISE_VERSION }}
-          install_args: "hk"
+          install_args: "hk dprint jactionlint shellcheck"
 
-      - name: Check generated models
-        run: hk check --all -S models
+      - name: hk check
+        run: uv run --frozen hk check --all --no-fail-fast --github-annotations
 
       - name: Pytest signature check
         run: uv run --frozen pytest -q --collect-only -o addopts= -p pytest_testcontainers_compose.plugin
-
-  format:
-    name: Format
-    runs-on: ubuntu-26.04
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
-        with:
-          version-file: .tool-versions
-
-      - name: ruff
-        run: uv run --frozen ruff format --check
-
-      - name: dprint
-        uses: dprint/check@v2.6
 
   test:
     name: Test
@@ -86,7 +59,7 @@ jobs:
   # composite job as required status check for branch protection
   ci-success:
     name: CI success
-    needs: [lint, format, test]
+    needs: [lint, test]
     if: ${{ always() }}
     runs-on: ubuntu-26.04
     steps:

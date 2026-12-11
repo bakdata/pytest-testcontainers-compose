@@ -1,13 +1,16 @@
-amends "package://github.com/jdx/hk/releases/download/v2.16.0/hk@2.16.0#/Config.pkl"
+amends "hk:/Config.pkl"
 
-import "package://github.com/jdx/hk/releases/download/v2.16.0/hk@2.16.0#/Builtins.pkl"
+import "hk:/Builtins.pkl"
 
 local linters = new Mapping<String, Step> {
   ["uv-lock"] {
     glob = List("pyproject.toml", "uv.lock")
     check = "uv lock --check"
   }
-  ["ruff-check"] = Builtins.ruff
+  ["ruff-check"] = (Builtins.ruff) {
+    // hk parses diagnostics from ruff's `full` format, not the `grouped` one set in pyproject.toml
+    env { ["RUFF_OUTPUT_FORMAT"] = "full" }
+  }
   ["ruff-format"] = (Builtins.ruff_format) {
     depends = "ruff-check"
   }
@@ -22,10 +25,8 @@ local linters = new Mapping<String, Step> {
     check = "tmp=$(mktemp) && uv run --frozen datamodel-codegen --output \"$tmp\" && diff -u src/pytest_testcontainers_compose/models/docker.py \"$tmp\""
     fix = "uv run --frozen datamodel-codegen"
   }
-  ["jactionlint"] {
-    glob = List(".github/**")
-    check = "jactionlint --pyflakes="
-  }
+  ["jactionlint"] = Builtins.jactionlint
+  ["hk-validate"] = Builtins.hk_validate
 }
 
 steps = linters
