@@ -130,7 +130,6 @@ select = [
   "C4", # flake8-comprehensions
   "T10", # flake8-debugger
   "EM", # flake8-errmsg
-  "FA", # flake8-future-annotations
   "ISC", # flake8-implicit-str-concat
   "ICN", # flake8-import-conventions
   "PIE", # flake8-pie
@@ -152,6 +151,3 @@ task-tags = ["TODO", "HACK", "FIXME", "XXX"]
 [tool.ruff.lint.extend-per-file-ignores]
 "tests/**/*.py" = ["PLC0415"] # allow lazy-imports
 "tests/resources/*.py" = ["INP001"] # scripts that tests run as subprocesses
-
-[tool.ruff.lint.flake8-type-checking]
-runtime-evaluated-base-classes = ["pydantic.BaseModel"]
