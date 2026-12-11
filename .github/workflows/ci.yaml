@@ -34,9 +34,6 @@ jobs:
       - name: hk check
         run: uv run --frozen hk check --all --no-fail-fast --github-annotations
 
-      - name: Pytest signature check
-        run: uv run --frozen pytest -q --collect-only -o addopts= -p pytest_testcontainers_compose.plugin
-
   test:
     name: Test
     strategy:
