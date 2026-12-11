@@ -1,0 +1,43 @@
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    cooldown:
+      default-days: 7
+      exclude:
+        - "bakdata/ci-templates*"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+    commit-message:
+      prefix: ci
+
+  - package-ecosystem: "uv"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 10
+    versioning-strategy: "increase-if-necessary"
+    groups:
+      production:
+        dependency-type: "production"
+        update-types:
+          - "minor"
+          - "patch"
+      development:
+        dependency-type: "development"
+        # 0.x.y versions can introduce breaking changes in minor bumps, so we review them individually
+        exclude-patterns:
+          - "datamodel-code-generator"
+          - "ruff"
+        update-types:
+          - "minor"
+          - "patch"
+    commit-message:
+      prefix: chore
+      include: scope
