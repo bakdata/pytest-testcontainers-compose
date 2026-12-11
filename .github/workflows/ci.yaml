@@ -2,12 +2,9 @@ name: CI
 
 on:
   pull_request:
-    types: [opened, ready_for_review, reopened, synchronize]
   push:
     branches:
       - main
-  merge_group:
-    types: [checks_requested]
   workflow_dispatch:
 
 defaults:
@@ -86,7 +83,7 @@ jobs:
       - name: Test
         run: uv run --frozen pytest tests
 
-  # composite job as required status check for branch protection & merge queue
+  # composite job as required status check for branch protection
   ci-success:
     name: CI success
     needs: [lint, format, test]
